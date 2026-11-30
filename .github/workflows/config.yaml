@@ -1,0 +1,8 @@
+name: my first job
+on: push
+jobs:
+  unit-testing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: tesingd
+        uses: actions/checkout@v3
