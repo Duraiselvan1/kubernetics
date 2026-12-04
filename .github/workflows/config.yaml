@@ -1,8 +1,13 @@
 name: my first job
-on: push
+on: workflow_dispatch
 jobs:
   unit-testing:
     runs-on: ubuntu-latest
     steps:
       - name: tesingd
-        uses: actions/checkout@v3
+        run: echo "Hellogithubactions"
+      - name: Print multiple lines
+        run: |
+          echo "This is first step"
+          echo "THis is second step"
+          echo "This is final step approved"
