@@ -1,5 +1,9 @@
 name: my first job
-on: workflow_dispatch
+on: 
+  push: 
+    branches:
+      - main
+      - 'relaease/**'
 jobs:
   unit-testing:
     runs-on: ubuntu-latest
