@@ -1,48 +1,48 @@
-# 14 - Secrets
-# NEVER hard-code passwords, tokens, or API keys in a workflow file.
-# Store them in:  repo Settings -> Secrets and variables -> Actions -> New repository secret
-# Then read them with the `secrets` context: ${{ secrets.NAME }}
+# 16 - Jobs run in PARALLEL by default
+# So far we have used a single job. A workflow can have many, and unless you connect
+# them, GitHub starts them ALL AT THE SAME TIME on separate runners.
 #
-# For this demo, first create a secret named MY_API_KEY with any value.
+# Two things that surprise everyone the first time:
+#   1. Each job gets its OWN fresh runner. Nothing is shared — not files,
+#      not installed tools, not environment variables set with `export`.
+#   2. Job ORDER IN THE FILE MEANS NOTHING. Writing job-c last does not make
+#      it run last. Only `needs:` (file 17) creates order.
 #
-# SECURITY NOTES:
-#   * GitHub automatically MASKS secret values in logs (they show as ***).
-#   * Never `echo` a secret directly — pass it via env and use it in a command.
-#   * secrets are NOT passed to workflows triggered by forked-repo pull requests.
+# WHAT TO OBSERVE: open the run and look at the graph view. Three boxes side
+# by side, all starting at the same second, finishing in a random order.
 
-name: 14 - Secrets
+name: 16 - Parallel Jobs
 
 on: workflow_dispatch
 
 jobs:
-  job1:
+  fast-job:
     runs-on: ubuntu-latest
     steps:
-      - name: Confirm the secret is present (without printing it)
-        env:
-          API_KEY: ${{ secrets.MY_API_KEY }}
+      - name: Finish quickly
         run: |
-          if [ -z "$API_KEY" ]; then
-            echo "❌ Secret MY_API_KEY is not set. Add it in repo settings."
-            exit 1
-          fi
-          echo "✅ Secret is available. Length is ${#API_KEY} characters."
-          echo "Even if I try to print it, GitHub masks it: $API_KEY"
+          echo "fast-job started at $(date +%T)"
+          sleep 5
+          echo "fast-job done"
 
-      - name: Realistic usage — pass a secret to a command
-        env:
-          API_KEY: ${{ secrets.MY_API_KEY }}
+  slow-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Take my time
         run: |
-          # e.g. curl -H "Authorization: Bearer $API_KEY" https://api.example.com
-          echo "Would call an API using the secret from the environment."
+          echo "slow-job started at $(date +%T)"
+          sleep 20
+          echo "slow-job done"
 
-      - name: Confirm the variable is present
-        env:
-          CHANNEL_NAME: ${{ vars.YOUTUBE }}
+  # Proof that runners are isolated: this job writes a file that the other
+  # jobs will never be able to see.
+  isolated-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write a file on THIS runner only
         run: |
-          if [ -z "$CHANNEL_NAME" ]; then
-            echo "❌ Variable YOUTUBE is not set. Add it in repo settings."
-            exit 1
-          fi
-          echo "✅ Variable is available. Length is ${#CHANNEL_NAME} characters."
-          echo "Even if I try to print it, since it is a variable GitHub prints it: $CHANNEL_NAME"
+          echo "secret handshake" > /tmp/note.txt
+          echo "isolated-job wrote /tmp/note.txt on its own machine."
+          echo "fast-job and slow-job cannot read it — different VMs."
+          echo "To pass data between jobs you need OUTPUTS (file 20)"
+          echo "or ARTIFACTS (file 25)."
