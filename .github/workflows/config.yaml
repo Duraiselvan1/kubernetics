@@ -1,20 +1,37 @@
-# 03 - Trigger: pull_request
-# Runs when a Pull Request is opened, updated (new commits), or reopened.
-# Use this to test code BEFORE it is merged into your main branch.
+# 05 - Trigger: workflow_dispatch (manual run with inputs)
+# Adds a "Run workflow" button to the Actions tab.
+# Great for deployments, one-off tasks, or letting testers pick options.
 
-name: 03 - On Pull Request
+name: 05 - Manual Run With Inputs
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]   # these are the defaults; shown here to be explicit
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice          # renders a dropdown in the UI
+        options:
+          - staging
+          - production
+      version:
+        description: 'Version to deploy (e.g. 1.4.0)'
+        required: false
+        default: 'latest'
+        type: string
+      dry_run:
+        description: 'Only simulate, do not actually deploy'
+        required: false
+        default: true
+        type: boolean
 
 jobs:
-  validate-pr:
+  manual-job:
     runs-on: ubuntu-latest
     steps:
-      - name: Describe the pull request
+      - name: Show the inputs the user selected
         run: |
-          echo "Event      : $GITHUB_EVENT_NAME"      # -> pull_request
-          echo "PR base    : ${{ github.base_ref }}"  # branch you want to merge INTO (e.g. main)
-          echo "PR head    : ${{ github.head_ref }}"  # branch with your changes
-          echo "PR number  : ${{ github.event.pull_request.number }}"
+          echo "Environment : ${{ inputs.environment }}"
+          echo "Version     : ${{ inputs.version }}"
+          echo "Dry run?    : ${{ inputs.dry_run }}"
