@@ -1,41 +1,72 @@
-# 11 - actions/setup-node
-# Installs a specific Node.js version on the runner and puts it on PATH.
-# The same pattern exists for other languages:
-#   actions/setup-python, actions/setup-java, actions/setup-go, etc.
+# 12 - Environment variables and their THREE scopes
+# You can define custom variables with `env:` at three levels.
+# Inner scopes OVERRIDE outer scopes (step > job > workflow).
+# Read them in shell as $NAME, or in expressions as ${{ env.NAME }}.
 
-name: 11 - Setup Node
+name: 12 - Env Scopes
 
 on: workflow_dispatch
 
+env:
+  NAME: Mithran
+
 jobs:
-  node-versions:
+  job1:
+    runs-on: ubuntu-latest
+    env:
+      NAME: Munna
+    steps:
+      - name: Uses workflow + job env
+        run: |
+          echo "my name is = $NAME"
+
+  job2:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out code
-        uses: actions/checkout@v5
-
-      - name: Install Node.js 20
-        uses: actions/setup-node@v6      # current major version
-        with:
-          node-version: '20'
-
-          # WHERE is the lockfile? `cache` needs one to build its cache key.
-          # By default setup-node only looks for package-lock.json in the repo ROOT.
-          # Our app lives in sample-app/, so we MUST point at it explicitly:
-          cache-dependency-path: 'sample-app/package-lock.json'
-          #
-          # Other common values:
-          #   cache-dependency-path: 'package-lock.json'      # app at the repo root
-          #   cache-dependency-path: '**/package-lock.json'   # monorepo: every lockfile
-          #   cache-dependency-path: |                        # or list several
-          #     frontend/package-lock.json
-          #     backend/package-lock.json
-          #
-          # NOTE: the path is relative to the repo ROOT, and the file must exist
-          # AFTER checkout — that's why actions/checkout runs before this step.
-          # No lockfile at that path => "Dependencies lock file is not found".
-
-      - name: Confirm the versions
+      - name: Uses workflow + job env
         run: |
-          node --version
-          npm --version
+          echo "my name is = $NAME"
+
+  job3:
+    runs-on: ubuntu-latest
+    env:
+      NAME: Munna
+    steps:
+      - name: Uses workflow + job env
+        env:
+          NAME: Cloud Teacher
+        run: |
+          echo "my name is = $NAME"   
+
+
+---
+
+name: 12 - Env Scopes
+
+on: workflow_dispatch
+
+env:
+  APP_NAME: DemoApp          # workflow scope -> visible to ALL jobs & steps
+  STAGE: global-level
+
+jobs:
+  job1:
+    runs-on: ubuntu-latest
+    env:
+      STAGE: job-level        # job scope -> overrides workflow value for this job
+    steps:
+      - name: Uses workflow + job env
+        run: |
+          echo "APP_NAME = $APP_NAME"   # DemoApp   (from workflow scope)
+          echo "STAGE    = $STAGE"      # job-level (job overrides workflow)
+
+      - name: Step scope wins
+        env:
+          STAGE: step-level     # step scope -> overrides job AND workflow
+        run: |
+          echo "APP_NAME = $APP_NAME"   # DemoApp     
+          echo "STAGE    = $STAGE"      # step-level     
+
+      - name: Read env inside an expression
+        if: ${{ env.STAGE == 'DemoApp' }}
+        run: echo "Expression saw APP_NAME = ${{ env.APP_NAME }}"
