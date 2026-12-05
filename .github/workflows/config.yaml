@@ -1,17 +1,18 @@
-name: 01 - Hello World
+# 02 - Trigger: push
+# Runs EVERY TIME code is pushed to the repository (any branch).
+# This is the most common Continuous Integration trigger.
 
-on:
-  workflow_dispatch:
+name: 02 - On Push
+
+on: push   # short form: run on every push to any branch
 
 jobs:
-  say-hello:
+  on-push:
     runs-on: ubuntu-latest
     steps:
-      - name: Print a greeting
-        run: echo "Hello, GitHub Actions! 👋"
-
-      - name: Print multiple lines
+      - name: Show what triggered this run
         run: |
-          echo "This step runs several shell commands."
-          echo "Today's runner is: $RUNNER_OS"
-          echo "The repository is: $GITHUB_REPOSITORY"
+          echo "Event name : $GITHUB_EVENT_NAME"   # -> push
+          echo "Branch ref : $GITHUB_REF"          # -> refs/heads/<branch>
+          echo "Commit SHA : $GITHUB_SHA"
+          echo "Pushed by  : $GITHUB_ACTOR"
