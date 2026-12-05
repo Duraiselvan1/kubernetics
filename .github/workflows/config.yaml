@@ -1,25 +1,32 @@
-# 07 - Combined trigger example
-# A single workflow can listen to MANY events at once.
-# This is the realistic CI setup: run on pushes to main, on every PR,
-# and allow a manual run when needed.
+# 08 - Runners: runs-on and the runner context
+# A "runner" is the virtual machine that executes your job.
+# GitHub hosts fresh, clean runners for you: Linux, Windows, and macOS.
+# `runs-on` picks which one. Each job gets its OWN runner.
 
-name: 07 - Multiple Triggers
+name: 08 - Runners
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
+on: workflow_dispatch
 
 jobs:
-  react-to-event:
-    runs-on: ubuntu-latest
+  linux-job:
+    runs-on: ubuntu-latest      # most common + fastest + cheapest
     steps:
-      - name: Report which event started this run
-        run: echo "This run was triggered by the '$GITHUB_EVENT_NAME' event."
+      - name: Inspect the Linux runner
+        run: |
+          echo "OS       : $RUNNER_OS"          # -> Linux
+          echo "Arch     : $RUNNER_ARCH"        # -> X64
+          echo "Home     : $HOME"
+          echo "Temp dir : $RUNNER_TEMP"
 
-      # `if` lets a step run only for a specific event (full deep-dive later)
-      - name: Extra step only on pushes to main
-        if: github.event_name == 'push'
-        run: echo "A push to main happened — could kick off a deployment here."
+  windows-job:
+    runs-on: windows-latest     # PowerShell is the default shell here
+    steps:
+      - name: Inspect the Windows runner
+        run: |
+          Write-Host "OS is $env:RUNNER_OS"     # -> Windows
+
+  macos-job:
+    runs-on: macos-latest       # needed for iOS/macOS builds (uses more minutes)
+    steps:
+      - name: Inspect the macOS runner
+        run: echo "OS is $RUNNER_OS"            # -> macOS
